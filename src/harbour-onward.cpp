@@ -15,18 +15,24 @@ class Transitous : public QObject {
     QNetworkAccessManager manager;
 public:
     Q_INVOKABLE void request(const QString &kind, const QString &first, const QString &second = QString()) {
-        QUrl url("https://api.transitous.org/api/" + QString(kind == "plan" ? "v5/plan" : "v1/geocode"));
+        QUrl url("https://api.transitous.org/api/" + QString(kind == "plan" ? "v5/plan" : kind == "departures" ? "v5/stoptimes" : "v1/geocode"));
         QUrlQuery query;
         if (kind == "plan") {
             query.addQueryItem("fromPlace", first);
             query.addQueryItem("toPlace", second);
+        } else if (kind == "departures") {
+            if (second == "nearby") {
+                query.addQueryItem("center", first);
+                query.addQueryItem("radius", "1000");
+            } else query.addQueryItem("stopId", first);
+            query.addQueryItem("n", "20");
         } else {
             query.addQueryItem("text", first);
             query.addQueryItem("type", "STOP");
         }
         url.setQuery(query);
         QNetworkRequest request(url);
-        request.setRawHeader("User-Agent", "Onward/0.2.0 (https://github.com/RevMikeG/harbour-onward)");
+        request.setRawHeader("User-Agent", "Onward/0.3.0 (https://github.com/RevMikeG/harbour-onward)");
         request.setRawHeader("Accept", "application/json");
         auto reply = manager.get(request);
         QTimer::singleShot(30000, reply, [reply]() { if (reply->isRunning()) reply->abort(); });
