@@ -1,6 +1,6 @@
 Name: harbour-onward
 Summary: Native public transport journey planner
-Version: 0.1.0
+Version: 0.2.0
 Release: 1
 Group: Applications/Navigation
 License: GPLv3
