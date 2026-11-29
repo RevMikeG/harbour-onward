@@ -6,7 +6,7 @@ Page {
     property string fromId: ""
     property string toId: ""
     property bool busy: false
-    property string status: ""
+    property string message: ""
     property var results: []
     property var journeys: []
     property string selecting: ""
@@ -43,13 +43,14 @@ Page {
         target: transitous
         onCompleted: {
             page.busy = false
-            if (error) { page.status = error; return }
+            if (kind === "departures" || kind === "boardSearch") return
+            if (error) { page.message = error; return }
             if (kind === "plan") {
                 page.journeys = data && data.itineraries ? data.itineraries : []
-                page.status = page.journeys.length ? "" : "No journeys found."
+                page.message = page.journeys.length ? "" : "No journeys found."
             } else {
                 page.results = data instanceof Array ? data : (data && (data.results || data.places) || [])
-                page.status = page.results.length ? "Choose a stop" : "No stops found."
+                page.message = page.results.length ? "Choose a stop" : "No stops found."
             }
         }
     }
@@ -62,6 +63,7 @@ Page {
             width: parent.width
             spacing: Theme.paddingMedium
             PageHeader { title: "Onward"; description: "Public transport" }
+            Button { anchors.horizontalCenter: parent.horizontalCenter; text: "Live departures"; onClicked: pageStack.push(Qt.resolvedUrl("DeparturesPage.qml"), { initialStop: page.fromId, initialName: origin.text }) }
             TextField {
                 id: origin
                 width: parent.width
@@ -100,7 +102,7 @@ Page {
                     page.results = []
                     page.journeys = []
                     page.busy = true
-                    page.status = "Finding journeys…"
+                    page.message = "Finding journeys…"
                     transitous.request("plan", page.fromId, page.toId)
                 }
             }
@@ -108,7 +110,7 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2*x
-                text: page.status
+                text: page.message
                 visible: text !== ""
                 wrapMode: Text.WordWrap
             }
@@ -128,7 +130,7 @@ Page {
                     onClicked: {
                         var id = modelData.id || modelData.stopId || ""
                         if (!id && modelData.lat !== undefined && modelData.lon !== undefined) id = modelData.lat + "," + modelData.lon
-                        if (!id) { page.status = "Stop has no usable location."; return }
+                        if (!id) { page.message = "Stop has no usable location."; return }
                         if (page.selecting === "from") {
                             origin.text = modelData.name || modelData.label || origin.text
                             page.fromId = String(id)
@@ -137,7 +139,7 @@ Page {
                             page.toId = String(id)
                         }
                         page.results = []
-                        page.status = ""
+                        page.message = ""
                     }
                 }
             }
